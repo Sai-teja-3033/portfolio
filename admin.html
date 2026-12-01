@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><script src="config.js"></script><title>Admin</title>
+<style>
+:root{--bg:#0b0b0d;--fg:#f4f1ea;--mut:#9a968c;--card:#16161a;--line:#2a2a30;--acc:#ff4d2e;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Helvetica Neue",Arial,sans-serif;padding:20px}
+.w{max-width:640px;margin:auto}h1{font-family:Georgia,serif;font-weight:400}
+h3{margin:26px 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+input,textarea{width:100%;background:var(--card);border:1px solid var(--line);color:var(--fg);padding:11px 14px;border-radius:10px;font:inherit;margin-bottom:10px}
+button{background:var(--acc);color:#fff;border:0;padding:11px 20px;border-radius:99px;font:600 14px inherit;cursor:pointer}
+button.s{background:none;border:1px solid var(--line);padding:5px 12px;border-radius:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+#msg{color:var(--mut);font-size:14px;min-height:22px}progress{width:100%}small{color:var(--mut)}
+</style></head><body><div class="w">
+<h1>Admin panel</h1>
+<div id="login"><h3>Log in</h3><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button id="go">Log in</button></div>
+<div id="main" hidden>
+<p><small id="use"></small> <button class="s" id="out">Log out</button></p>
+<h3>Hero photo — desktop / landscape</h3><input id="hf" type="file" accept="image/*"><button id="hb">Upload desktop hero</button>
+<h3>Hero photo — mobile / portrait</h3><input id="mf" type="file" accept="image/*"><button id="mb">Upload mobile hero</button>
+<h3>Add previous work (vertical video, up to 50 MB)</h3>
+<input id="t" placeholder="Project title"><input id="c" placeholder="Category (Wedding, Reel, Brand film…)"><input id="vf" type="file" accept="video/*"><button id="vb">Upload video</button>
+<progress id="pr" value="0" max="100" hidden></progress>
+<h3>Your works</h3><div id="list"></div>
+<h3>Site details</h3>
+<input id="name" placeholder="Your name / brand"><input id="tag" placeholder="Tagline"><textarea id="about" rows="4" placeholder="About you"></textarea>
+<input id="email" placeholder="Email"><input id="phone" placeholder="Phone / WhatsApp"><input id="ig" placeholder="Instagram URL (https://…)">
+<button id="sv">Save details</button>
+</div><p id="msg"></p></div>
+<script>
+const C=window.CFG||{},$=i=>document.getElementById(i),MAX=50*1024*1024,CAP=950*1024*1024,F=['name','tag','about','email','phone','ig'];
+let S=JSON.parse(localStorage.sb||'null'),D=null;
+const hd=(t,x)=>({apikey:C.key,...(t?{Authorization:'Bearer '+t}:{}),...(x||{})}),say=t=>$('msg').textContent=t;
+function save(j){S={at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000};localStorage.sb=JSON.stringify(S)}
+function logout(){localStorage.removeItem('sb');location.reload()}
+async function tok(){if(!S)throw new Error('Not logged in');
+ if(Date.now()>S.exp-60000){const r=await fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:hd(null,{'Content-Type':'application/json'}),body:JSON.stringify({refresh_token:S.rt})});
+  const j=await r.json();if(!r.ok){localStorage.removeItem('sb');throw new Error('Session expired. Refresh and log in again.')}save(j)}return S.at}
+const used=()=>D.works.reduce((a,w)=>a+(w.size||0),0)+(D.site.heroSize||0)+(D.site.heroMSize||0);
+const meter=()=>$('use').textContent='Storage used: '+Math.round(used()/1048576)+' MB of ~950 MB (free plan 1 GB)';
+async function load(){const r=await fetch(C.url+'/rest/v1/portfolio?id=eq.1&select=data',{headers:hd()});if(!r.ok)throw new Error('Could not load data ('+r.status+')');
+ const a=await r.json();D=(a[0]&&a[0].data)||{};D.site=D.site||{};D.works=D.works||[]}
+async function store(){const r=await fetch(C.url+'/rest/v1/portfolio?id=eq.1',{method:'PATCH',headers:hd(await tok(),{'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify({data:D})});
+ if(!r.ok)throw new Error('Save failed ('+r.status+'). Is this the owner email from setup.sql?');meter()}
+async function put(file){if(file.size>MAX)throw new Error('File is over 50 MB');
+ if(used()+file.size>CAP)throw new Error('Storage is almost full. Delete old files first.');
+ const name=Date.now().toString(36)+'-'+file.name.toLowerCase().replace(/[^a-z0-9.]+/g,'-').slice(-40),t=await tok();
+ await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',C.url+'/storage/v1/object/media/'+name);
+  x.setRequestHeader('apikey',C.key);x.setRequestHeader('Authorization','Bearer '+t);x.setRequestHeader('Content-Type',file.type);
+  $('pr').hidden=false;x.upload.onprogress=e=>$('pr').value=e.loaded/e.total*100;
+  x.onload=()=>{$('pr').hidden=true;x.status<300?res():rej(new Error('Upload failed ('+x.status+'): '+x.responseText.slice(0,120)))};
+  x.onerror=()=>rej(new Error('Network error'));x.send(file)});return name}
+async function rm(n){if(!n)return;try{await fetch(C.url+'/storage/v1/object/media/'+n,{method:'DELETE',headers:hd(await tok())})}catch(e){}}
+function draw(){const l=$('list');l.replaceChildren();if(!D.works.length)l.textContent='No works yet.';
+ D.works.forEach(w=>{const r=document.createElement('div');r.className='row';const s=document.createElement('span');s.textContent=w.title+(w.cat?' · '+w.cat:'');
+  const b=document.createElement('button');b.className='s';b.textContent='Delete';b.onclick=async()=>{if(!confirm('Delete “'+w.title+'”?'))return;
+   try{say('Deleting…');D.works=D.works.filter(x=>x!==w);await store();await rm(w.file);draw();say('Deleted.')}catch(e){say(e.message)}};
+  r.append(s,b);l.append(r)})}
+async function start(){try{await load()}catch(e){say(e.message+' (the project may be paused — open Supabase and press Restore).');return}
+ $('login').hidden=true;$('main').hidden=false;say('');meter();F.forEach(k=>$(k).value=D.site[k]||'');draw()}
+$('go').onclick=async()=>{const r=await fetch(C.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:hd(null,{'Content-Type':'application/json'}),body:JSON.stringify({email:$('em').value.trim(),password:$('pw').value})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)return say(j.error_description||j.msg||'Login failed');save(j);start()};
+$('out').onclick=logout;
+async function hero(inp,key,label){const f=$(inp).files[0];if(!f||!f.type.startsWith('image/'))return say('Choose an image first.');
+ try{say('Uploading…');const old=D.site[key],n=await put(f);D.site[key]=n;D.site[key+'Size']=f.size;await store();await rm(old);say(label+' hero photo updated.')}catch(e){say(e.message)}}
+$('hb').onclick=()=>hero('hf','hero','Desktop');$('mb').onclick=()=>hero('mf','heroM','Mobile');
+$('vb').onclick=async()=>{const f=$('vf').files[0];if(!f||!$('t').value)return say('Add a title and choose a video first.');
+ try{say('Uploading… keep this page open.');const n=await put(f);D.works.unshift({id:Date.now().toString(36),title:$('t').value,cat:$('c').value,file:n,size:f.size});await store();
+  $('t').value=$('c').value=$('vf').value='';draw();say('Published!')}catch(e){say(e.message)}};
+$('sv').onclick=async()=>{F.forEach(k=>D.site[k]=$(k).value);try{await store();say('Saved.')}catch(e){say(e.message)}};
+if(S)start();
+</script></body></html>

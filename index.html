@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="config.js"></script>
+<title>Videographer & Editor</title>
+<style>
+:root{--bg:#0b0b0d;--fg:#f4f1ea;--mut:#9a968c;--card:#16161a;--line:#2a2a30;--acc:#ff4d2e;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Helvetica Neue",Arial,sans-serif}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.02em;margin:0}a{color:inherit}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 5vw;position:absolute;top:0;left:0;right:0;z-index:5}
+nav b{letter-spacing:.2em;font-size:13px;text-transform:uppercase}nav a{margin-left:18px;font-size:13px;color:#ddd;text-decoration:none}
+.hero{position:relative;min-height:92vh;display:flex;align-items:flex-end;padding:0 5vw 8vh;background:radial-gradient(120% 90% at 80% 10%,#3a1a14,#0b0b0d 60%) center/cover}
+.hero.hi{background-image:var(--hd)}@media(max-aspect-ratio:1/1){.hero.hi{background-image:var(--hm)}}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(to top,#0b0b0d 5%,rgba(11,11,13,.2) 70%)}
+.hero div{position:relative;max-width:760px}.hero h1{font-size:clamp(40px,9vw,96px);line-height:1}
+.hero p{color:#ccc;margin:14px 0 24px;max-width:520px}
+.btn{display:inline-block;background:var(--acc);color:#fff;padding:12px 22px;border-radius:99px;font-weight:600;font-size:14px;text-decoration:none}
+.btn.g{background:none;border:1px solid #555}
+section{padding:12vh 5vw 0;max-width:1200px;margin:auto}h2{font-size:clamp(28px,5vw,44px);margin-bottom:28px}
+.sh{display:flex;justify-content:space-between;align-items:flex-start}.sh h2{margin-bottom:20px}.ars{display:none;gap:8px}@media(hover:hover){.ars{display:flex}}.ars button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:20px;cursor:pointer}
+.reels{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.reels::-webkit-scrollbar{display:none}.rl{flex:0 0 clamp(170px,22vw,230px);scroll-snap-align:start}
+.v{position:relative;cursor:pointer;line-height:0}.pl{position:absolute;inset:0;margin:auto;width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.8);display:grid;place-items:center;pointer-events:none}.pl:after{content:'';border-left:17px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.du{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font:600 13px/1 monospace;font-style:normal;background:rgba(0,0,0,.6);color:#fff;padding:6px 10px;border-radius:99px;pointer-events:none}.v.on .pl,.v.on .du{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:block;text-decoration:none}
+.card video,.ph{width:100%;aspect-ratio:9/16;background:#000;display:grid;place-items:center;object-fit:cover;color:var(--mut);font-size:13px}
+.card .t{padding:10px 14px}.card small{color:var(--acc);text-transform:uppercase;letter-spacing:.12em;font-size:11px}.card p{margin:0}
+.ct{padding:16px 18px}.about p{color:var(--mut);white-space:pre-wrap;max-width:700px}
+footer{padding:12vh 5vw 40px;text-align:center;color:var(--mut);font-size:12px}
+</style></head>
+<body><div id="app"></div>
+<script>
+const C=window.CFG||{},U=f=>C.url+'/storage/v1/object/public/media/'+f;
+function h(t,a={},...k){const e=document.createElement(t);for(const x in a)e.setAttribute(x,a[x]);e.append(...k);return e}
+const D0={site:{name:'Your Name',tag:'Videographer · Editor · Instant reel maker',about:'',email:'',phone:'',ig:'',hero:''},works:[]};
+fetch(C.url+'/rest/v1/portfolio?id=eq.1&select=data',{headers:{apikey:C.key}}).then(r=>r.json()).then(a=>a[0]?a[0].data:{}).catch(()=>({})).then(d=>{
+ const S={...D0.site,...(d.site||{})},W=d.works||[],A=document.getElementById('app');
+ document.title=S.name+' — Videographer & Editor';
+ const hero=h('header',{class:'hero'});
+ const ok=u=>/^[\w.-]+$/.test(u||''),hd=ok(S.hero)?S.hero:(ok(S.heroM)?S.heroM:''),hm=ok(S.heroM)?S.heroM:hd;
+ if(hd){hero.classList.add('hi');hero.style.setProperty('--hd','url("'+U(hd)+'")');hero.style.setProperty('--hm','url("'+U(hm)+'")')}
+ hero.append(h('div',{},h('h1',{},S.name),h('p',{},S.tag),h('a',{class:'btn',href:'#work'},'See my work'),document.createTextNode(' '),h('a',{class:'btn g',href:'#contact'},'Hire me')));
+ A.append(h('nav',{},h('b',{},S.name),h('span',{},h('a',{href:'#work'},'Work'),h('a',{href:'#about'},'About'),h('a',{href:'#contact'},'Contact'))),hero);
+ const g=h('div',{class:'reels'});
+ if(!W.length)g.append(h('div',{class:'rl'},h('div',{class:'card'},h('div',{class:'ph'},'Previous work coming soon'))));
+ W.forEach(w=>{const v=h('video',{preload:'metadata',playsinline:'',src:(ok(w.file)?U(w.file):'')+'#t=0.1'}),du=h('em',{class:'du'}),box=h('div',{class:'v'},v,h('i',{class:'pl'}),du);
+  v.addEventListener('loadedmetadata',()=>{const n=Math.round(v.duration);du.textContent=String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')});
+  box.addEventListener('click',()=>{if(v.paused){document.querySelectorAll('video').forEach(o=>o.pause());v.play()}else v.pause()});
+  v.addEventListener('play',()=>box.classList.add('on'));v.addEventListener('pause',()=>box.classList.remove('on'));v.addEventListener('ended',()=>{v.currentTime=0});
+  g.append(h('div',{class:'rl'},h('div',{class:'card'},box,h('div',{class:'t'},h('small',{},w.cat||'Project'),h('p',{},w.title)))))});
+ const go=n=>h('button',{'aria-label':n>0?'Next':'Previous'},n>0?'›':'‹');const pv=go(-1),nx=go(1);
+ pv.onclick=()=>g.scrollBy({left:-480,behavior:'smooth'});nx.onclick=()=>g.scrollBy({left:480,behavior:'smooth'});
+ A.append(h('section',{id:'work'},h('div',{class:'sh'},h('h2',{},'Previous work'),h('div',{class:'ars'},pv,nx)),g));
+ if(S.about)A.append(h('section',{id:'about',class:'about'},h('h2',{},'About'),h('p',{},S.about)));
+ const L=[],add=(k,v,href)=>{if(v)L.push(h('a',{class:'card ct',href},h('small',{},k),h('p',{},v)))};
+ add('Email',S.email,'mailto:'+S.email);add('Phone / WhatsApp',S.phone,'tel:'+S.phone.replace(/[^\d+]/g,''));
+ if(/^https:\/\//.test(S.ig))add('Instagram','Message me ↗',S.ig);
+ if(!L.length)L.push(h('p',{class:'about'},'Contact details coming soon.'));
+ A.append(h('section',{id:'contact'},h('h2',{},'Let’s work together'),h('div',{class:'grid'},...L)),h('footer',{},'© '+new Date().getFullYear()+' '+S.name));
+});
+</script></body></html>
