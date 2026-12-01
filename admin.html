@@ -16,12 +16,12 @@ button.s{background:none;border:1px solid var(--line);padding:5px 12px;border-ra
 <div id="login"><h3>Log in</h3><input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password"><button id="go">Log in</button></div>
 <div id="main" hidden>
 <p><small id="use"></small> <button class="s" id="out">Log out</button></p>
-<h3>Hero photo — desktop / landscape</h3><input id="hf" type="file" accept="image/*"><button id="hb">Upload desktop hero</button>
-<h3>Hero photo — mobile / portrait</h3><input id="mf" type="file" accept="image/*"><button id="mb">Upload mobile hero</button>
-<h3>Add previous work (vertical video, up to 50 MB)</h3>
+<h3>Hero photo — desktop (3:4 portrait)</h3><input id="hf" type="file" accept="image/*"><button id="hb">Upload desktop hero</button>
+<h3>Hero photo — mobile (3:4 portrait)</h3><input id="mf" type="file" accept="image/*"><button id="mb">Upload mobile hero</button>
+<h3>Add to portfolio (vertical video, up to 50 MB)</h3>
 <input id="t" placeholder="Project title"><input id="c" placeholder="Category (Wedding, Reel, Brand film…)"><input id="vf" type="file" accept="video/*"><button id="vb">Upload video</button>
 <progress id="pr" value="0" max="100" hidden></progress>
-<h3>Your works</h3><div id="list"></div>
+<h3>Your portfolio</h3><div id="list"></div>
 <h3>Site details</h3>
 <input id="name" placeholder="Your name / brand"><input id="tag" placeholder="Tagline"><textarea id="about" rows="4" placeholder="About you"></textarea>
 <input id="email" placeholder="Email"><input id="phone" placeholder="Phone / WhatsApp"><input id="ig" placeholder="Instagram URL (https://…)">
@@ -70,7 +70,9 @@ async function start(){try{await load()}catch(e){say(e.message+' (the project ma
 $('go').onclick=async()=>{const r=await fetch(C.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:hd(null,{'Content-Type':'application/json'}),body:JSON.stringify({email:$('em').value.trim(),password:$('pw').value})});
  const j=await r.json().catch(()=>({}));if(!r.ok)return say(j.error_description||j.msg||'Login failed');save(j);start()};
 $('out').onclick=logout;
+const ratio=f=>new Promise(r=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{URL.revokeObjectURL(u);r(i.width/i.height)};i.onerror=()=>r(.75);i.src=u});
 async function hero(inp,key,label){const f=$(inp).files[0];if(!f||!f.type.startsWith('image/'))return say('Choose an image first.');
+ if(Math.abs(await ratio(f)-.75)>.03&&!confirm('This photo is not 3:4, so it will be cropped to fit the frame. Upload anyway?'))return;
  try{say('Uploading…');const old=D.site[key],n=await put(f);D.site[key]=n;D.site[key+'Size']=f.size;await store();await rm(old);say(label+' hero photo updated.')}catch(e){say(e.message)}}
 $('hb').onclick=()=>hero('hf','hero','Desktop');$('mb').onclick=()=>hero('mf','heroM','Mobile');
 $('vb').onclick=async()=>{const f=$('vf').files[0];if(!f||!$('t').value)return say('Add a title and choose a video first.');
