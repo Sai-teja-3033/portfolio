@@ -40,8 +40,17 @@ const used=()=>D.works.reduce((a,w)=>a+(w.size||0),0)+(D.site.heroSize||0)+(D.si
 const meter=()=>$('use').textContent='Storage used: '+Math.round(used()/1048576)+' MB of ~950 MB (free plan 1 GB)';
 async function load(){const r=await fetch(C.url+'/rest/v1/portfolio?id=eq.1&select=data',{headers:hd()});if(!r.ok)throw new Error('Could not load data ('+r.status+')');
  const a=await r.json();D=(a[0]&&a[0].data)||{};D.site=D.site||{};D.works=D.works||[]}
-async function store(){const r=await fetch(C.url+'/rest/v1/portfolio?id=eq.1',{method:'PATCH',headers:hd(await tok(),{'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify({data:D})});
- if(!r.ok)throw new Error('Save failed ('+r.status+'). Is this the owner email from setup.sql?');meter()}
+async function store(){
+ const r=await fetch(C.url+'/rest/v1/portfolio?id=eq.1&select=id',{
+  method:'PATCH',
+  headers:hd(await tok(),{'Content-Type':'application/json',Prefer:'return=representation'}),
+  body:JSON.stringify({data:D})
+ });
+ const rows=await r.json().catch(()=>[]);
+ if(!r.ok)throw new Error('Save failed ('+r.status+'): '+(rows.message||rows.error||'Check Supabase permissions.'));
+ if(!Array.isArray(rows)||rows.length!==1)throw new Error('Supabase did not update the portfolio row. Your login email must exactly match the owner email in setup.sql, and the owner-write policy must be active.');
+ meter();
+}
 async function put(file){if(file.size>MAX)throw new Error('File is over 50 MB');
  if(used()+file.size>CAP)throw new Error('Storage is almost full. Delete old files first.');
  const name=Date.now().toString(36)+'-'+file.name.toLowerCase().replace(/[^a-z0-9.]+/g,'-').slice(-40),t=await tok();
